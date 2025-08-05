@@ -1,20 +1,30 @@
 import { action, createAsync, query, useSubmissions } from "@solidjs/router";
 import { For, Show } from "solid-js";
+import prisma from "../lib/db";
+import type { Comment } from '@prisma/client';
 // le probleme ici c est que dans la todo on avait juste besoin d un tableau et la on a besoin d un dict avec les 3 article comme key . 
 // 
+console.log('prisma:', prisma);
+console.log('prisma.comment:', prisma?.comment);
 const AllComments: Record<string, string[]> = {};// dictionnaire avec le key : lien de l article et le contenue , tablrau de chaine de caractere . 
-const getComment = query(async (slug: string) => {
-    'use server'
-    return AllComments[slug] || []
-}, 'getTasks')
+export const getComment = query(async (slug: string) => {
+    const comments: Comment[] = await prisma.comment.findMany({
+        where: { slug },
+        orderBy: { createdAt: 'asc' }
+    });
+
+    return comments.map(c => c.text);
+
+}, 'getTasks');
 
 export const addComment = action(async (form: FormData) => {
     "use server";
     const slug = form.get("slug") as string;
     const text = form.get("text") as string;
     if (slug && text) {
-        AllComments[slug] = AllComments[slug] || [];
-        AllComments[slug].push(text);
+        await prisma.comment.create({
+            data: { slug, text }
+        });
     }
 });
 
